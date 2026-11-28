@@ -1,0 +1,28 @@
+---
+- name: Install required base and virtualization packages
+  ansible.builtin.import_tasks: packages.yml
+  tags: [packages]
+
+- name: Configure admin users and SSH hardening
+  ansible.builtin.import_tasks: users_ssh.yml
+  tags: [users, ssh, security]
+
+- name: Configure UFW firewall
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [firewall, security]
+
+- name: Configure NTP time synchronization
+  ansible.builtin.import_tasks: ntp.yml
+  tags: [ntp, time]
+
+- name: Configure kernel modules and sysctl parameters
+  ansible.builtin.import_tasks: sysctl.yml
+  tags: [sysctl, kernel]
+
+- name: Configure persistent journald logging
+  ansible.builtin.import_tasks: logging.yml
+  tags: [logging]
+
+- name: Configure libvirt and KVM virtualization
+  ansible.builtin.import_tasks: libvirt.yml
+  tags: [libvirt, kvm]

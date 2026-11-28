@@ -1,0 +1,4 @@
+.DS_Store
+*.retry
+__pycache__/
+.ansible/

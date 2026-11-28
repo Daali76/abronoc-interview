@@ -1,0 +1,104 @@
+---
+# Users & SSH
+kvm_admin_user: opsadmin
+kvm_admin_groups:
+  - sudo
+  - libvirt
+  - kvm
+kvm_admin_ssh_keys: []
+# Example:
+#   - "ssh-ed25519 AAAA... admin@workstation"
+
+kvm_ssh_port: 22
+kvm_ssh_permit_root_login: "no"
+kvm_ssh_password_authentication: "no"
+kvm_ssh_max_auth_tries: 3
+
+# Firewall (UFW)
+kvm_firewall_enabled: true
+kvm_firewall_allowed_tcp_ports:
+  - "{{ kvm_ssh_port | int }}"
+kvm_firewall_management_cidrs: []
+# Example:
+#   - "10.0.0.0/8"
+
+# NTP (Chrony)
+kvm_ntp_servers:
+  - "0.ubuntu.pool.ntp.org"
+  - "1.ubuntu.pool.ntp.org"
+  - "2.ubuntu.pool.ntp.org"
+  - "3.ubuntu.pool.ntp.org"
+kvm_timezone: "UTC"
+
+# Packages
+kvm_base_packages:
+  - acl
+  - ca-certificates
+  - chrony
+  - curl
+  - ethtool
+  - gnupg
+  - htop
+  - iftop
+  - iotop
+  - jq
+  - lm-sensors
+  - lsb-release
+  - lvm2
+  - mtr-tiny
+  - nvme-cli
+  - smartmontools
+  - sysstat
+  - tcpdump
+  - thin-provisioning-tools
+  - tmux
+  - ufw
+  - vim
+
+kvm_virtualization_packages:
+  - bridge-utils
+  - cpu-checker
+  - libguestfs-tools
+  - libvirt-clients
+  - libvirt-daemon-system
+  - ovmf
+  - python3-libvirt
+  - qemu-kvm
+  - virtinst
+
+# Kernel parameters (sysctl)
+kvm_sysctl_params:
+  # Network & bridge
+  net.ipv4.ip_forward: 1
+  net.ipv6.conf.all.forwarding: 1
+  net.ipv4.conf.all.rp_filter: 2
+  net.ipv4.conf.default.rp_filter: 2
+  net.bridge.bridge-nf-call-iptables: 0
+  net.bridge.bridge-nf-call-ip6tables: 0
+  net.bridge.bridge-nf-call-arptables: 0
+  net.core.somaxconn: 4096
+  net.core.netdev_max_backlog: 16384
+  net.ipv4.tcp_max_syn_backlog: 8192
+  # Memory & I/O for virtualization density
+  vm.swappiness: 1
+  vm.dirty_background_ratio: 5
+  vm.dirty_ratio: 10
+  vm.overcommit_memory: 0
+  fs.aio-max-nr: 1048576
+  fs.inotify.max_user_watches: 524288
+  # Diagnostics & recovery
+  kernel.sysrq: 1
+
+# Logging (systemd-journald)
+kvm_journald_system_max_use: "2G"
+kvm_journald_system_keep_free: "4G"
+kvm_journald_max_retention_sec: "30day"
+kvm_journald_rate_limit_interval: "30s"
+kvm_journald_rate_limit_burst: 10000
+
+# Libvirt / KVM
+kvm_images_dir: "/var/lib/libvirt/images"
+kvm_qemu_vnc_listen: "127.0.0.1"
+kvm_libvirt_unix_sock_group: "libvirt"
+kvm_libvirt_unix_sock_rw_perms: "0770"
+kvm_enable_ksm: false

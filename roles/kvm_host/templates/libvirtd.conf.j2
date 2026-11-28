@@ -1,0 +1,9 @@
+# Managed by Ansible - kvm_host role
+unix_sock_group = "{{ kvm_libvirt_unix_sock_group }}"
+unix_sock_ro_perms = "0777"
+unix_sock_rw_perms = "{{ kvm_libvirt_unix_sock_rw_perms }}"
+auth_unix_ro = "none"
+auth_unix_rw = "none"
+
+log_level = 3
+log_outputs = "3:journald"

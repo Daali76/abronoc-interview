@@ -1,0 +1,31 @@
+---
+- name: Set system timezone
+  community.general.timezone:
+    name: "{{ kvm_timezone }}"
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Disable systemd-timesyncd when chrony is used
+  ansible.builtin.systemd:
+    name: systemd-timesyncd.service
+    enabled: false
+    state: stopped
+  when:
+    - "'systemd-timesyncd.service' in ansible_facts.services"
+    - "ansible_facts.services['systemd-timesyncd.service'].status | default('not-found') not in ['masked', 'not-found']"
+
+- name: Deploy chrony configuration
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart chrony
+
+- name: Ensure chrony service is enabled and running
+  ansible.builtin.systemd:
+    name: chrony
+    enabled: true
+    state: started

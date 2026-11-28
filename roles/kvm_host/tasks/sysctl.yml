@@ -1,0 +1,41 @@
+---
+- name: Determine CPU-specific KVM kernel module
+  ansible.builtin.set_fact:
+    kvm_cpu_module: >-
+      {{ 'kvm_amd' if ('AMD' in (ansible_facts['processor'] | join(' '))) else 'kvm_intel' }}
+  when: ansible_facts['architecture'] == "x86_64"
+
+- name: Persist required KVM and bridge kernel modules
+  ansible.builtin.template:
+    src: kvm-modules.conf.j2
+    dest: /etc/modules-load.d/kvm.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Load br_netfilter and vhost_net kernel modules
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - br_netfilter
+    - vhost_net
+
+- name: Load KVM kernel modules
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ ['kvm'] + ([kvm_cpu_module] if ansible_facts['architecture'] == 'x86_64' else []) }}"
+  ignore_errors: true
+  # Note: In nested VMs without VT-x/AMD-V exposed, loading kvm_intel/kvm_amd fails;
+  # check_mode / VM without nested virt will still allow role verification.
+
+- name: Apply KVM host sysctl parameters
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value | string }}"
+    sysctl_file: /etc/sysctl.d/99-kvm-host.conf
+    sysctl_set: true
+    state: present
+    reload: true
+  loop: "{{ kvm_sysctl_params | dict2items }}"

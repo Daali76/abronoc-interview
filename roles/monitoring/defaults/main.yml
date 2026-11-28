@@ -1,0 +1,17 @@
+---
+monitoring_enable_prometheus_server: true
+monitoring_prometheus_scrape_interval: "15s"
+monitoring_prometheus_evaluation_interval: "15s"
+monitoring_node_exporter_port: 9100
+monitoring_libvirt_exporter_port: 9177
+monitoring_prometheus_port: 9090
+monitoring_alertmanager_port: 9093
+
+# Thresholds for alert rules
+monitoring_disk_usage_warn_pct: 80
+monitoring_disk_usage_crit_pct: 90
+monitoring_disk_await_crit_ms: 50
+monitoring_load_per_cpu_warn: 1.5
+monitoring_memory_avail_crit_pct: 10
+monitoring_memory_avail_warn_pct: 20
+monitoring_packet_drop_rate_crit: 10

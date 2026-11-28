@@ -1,0 +1,9 @@
+---
+- name: Validate and restart prometheus
+  ansible.builtin.shell: /usr/bin/promtool check config /etc/prometheus/prometheus.yml && systemctl restart prometheus
+  listen: Restart prometheus
+
+- name: Restart alertmanager
+  ansible.builtin.systemd:
+    name: prometheus-alertmanager
+    state: restarted

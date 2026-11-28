@@ -1,0 +1,15 @@
+# Managed by Ansible - kvm_host role
+Port {{ kvm_ssh_port }}
+PermitRootLogin {{ kvm_ssh_permit_root_login }}
+PasswordAuthentication {{ kvm_ssh_password_authentication }}
+PubkeyAuthentication yes
+ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+MaxAuthTries {{ kvm_ssh_max_auth_tries }}
+ClientAliveInterval 300
+ClientAliveCountMax 2
+LoginGraceTime 30

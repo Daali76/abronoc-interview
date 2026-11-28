@@ -1,0 +1,7 @@
+# Managed by Ansible - kvm_host role
+kvm
+{% if kvm_cpu_module is defined %}
+{{ kvm_cpu_module }}
+{% endif %}
+vhost_net
+br_netfilter

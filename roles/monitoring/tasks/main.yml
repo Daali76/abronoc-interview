@@ -1,0 +1,75 @@
+---
+- name: Install Prometheus exporters
+  ansible.builtin.apt:
+    name:
+      - prometheus-node-exporter
+      - prometheus-libvirt-exporter
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure exporter services are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - prometheus-node-exporter
+    - prometheus-libvirt-exporter
+
+- name: Install Prometheus and Alertmanager
+  ansible.builtin.apt:
+    name:
+      - prometheus
+      - prometheus-alertmanager
+    state: present
+  when: monitoring_enable_prometheus_server | bool
+
+- name: Ensure Prometheus alerts directory exists
+  ansible.builtin.file:
+    path: /etc/prometheus/alerts
+    state: directory
+    owner: root
+    group: prometheus
+    mode: "0755"
+  when: monitoring_enable_prometheus_server | bool
+
+- name: Deploy Prometheus alert rules
+  ansible.builtin.template:
+    src: kvm_host_alerts.yml.j2
+    dest: /etc/prometheus/alerts/kvm_host_alerts.yml
+    owner: root
+    group: prometheus
+    mode: "0644"
+  when: monitoring_enable_prometheus_server | bool
+  notify: Restart prometheus
+
+- name: Deploy Prometheus configuration
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    owner: root
+    group: prometheus
+    mode: "0644"
+  when: monitoring_enable_prometheus_server | bool
+  notify: Restart prometheus
+
+- name: Deploy Alertmanager configuration
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: /etc/prometheus/alertmanager.yml
+    owner: root
+    group: prometheus
+    mode: "0644"
+  when: monitoring_enable_prometheus_server | bool
+  notify: Restart alertmanager
+
+- name: Ensure Prometheus and Alertmanager are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - prometheus
+    - prometheus-alertmanager
+  when: monitoring_enable_prometheus_server | bool

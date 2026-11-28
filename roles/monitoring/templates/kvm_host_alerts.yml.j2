@@ -1,0 +1,158 @@
+# Managed by Ansible - monitoring role
+# Alert routing policy:
+#   page: immediate       -> 24/7 on-call pager (customer-impacting or imminent outage)
+#   page: business_hours  -> ticket / Slack during business hours (capacity or non-urgent)
+groups:
+  - name: kvm_host_disk
+    rules:
+      - alert: HostDiskHighLatency
+        expr: |
+          (
+            rate(node_disk_read_time_seconds_total[2m]) +
+            rate(node_disk_write_time_seconds_total[2m])
+          ) / clamp_min(
+            rate(node_disk_reads_completed_total[2m]) +
+            rate(node_disk_writes_completed_total[2m]),
+            0.001
+          ) * 1000 > {{ monitoring_disk_await_crit_ms }}
+        for: 3m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "High disk I/O latency on {% raw %}{{ $labels.instance }} ({{ $labels.device }}){% endraw %}"
+          description: "Average disk await exceeded {{ monitoring_disk_await_crit_ms }}ms for 3 minutes."
+
+      - alert: HostFilesystemReadOnly
+        expr: node_filesystem_readonly{fstype!~"tmpfs|squashfs|fuse.*"} == 1
+        for: 1m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "Filesystem mounted read-only on {% raw %}{{ $labels.instance }} ({{ $labels.mountpoint }}){% endraw %}"
+          description: "Read-only remount indicates underlying storage or filesystem failure."
+
+      - alert: HostRaidDegradation
+        expr: node_md_disks{state="failed"} > 0 or (node_md_disks_active < node_md_disks_required)
+        for: 1m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "Software RAID degraded on {% raw %}{{ $labels.instance }} ({{ $labels.md_device }}){% endraw %}"
+          description: "mdadm array has failed or missing member disks; risk of data loss if a second disk fails."
+
+      - alert: HostDiskSpaceCritical
+        expr: |
+          (
+            node_filesystem_avail_bytes{fstype!~"tmpfs|squashfs"} /
+            node_filesystem_size_bytes{fstype!~"tmpfs|squashfs"}
+          ) * 100 < {{ 100 - monitoring_disk_usage_crit_pct }}
+        for: 3m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "Disk space critical on {% raw %}{{ $labels.instance }} ({{ $labels.mountpoint }}){% endraw %}"
+          description: "Less than {{ 100 - monitoring_disk_usage_crit_pct }}% free space remaining."
+
+      - alert: HostDiskSpaceWarning
+        expr: |
+          (
+            node_filesystem_avail_bytes{fstype!~"tmpfs|squashfs"} /
+            node_filesystem_size_bytes{fstype!~"tmpfs|squashfs"}
+          ) * 100 < {{ 100 - monitoring_disk_usage_warn_pct }}
+        for: 10m
+        labels:
+          severity: warning
+          page: business_hours
+        annotations:
+          summary: "Disk space warning on {% raw %}{{ $labels.instance }} ({{ $labels.mountpoint }}){% endraw %}"
+          description: "Less than {{ 100 - monitoring_disk_usage_warn_pct }}% free space remaining."
+
+  - name: kvm_host_compute
+    rules:
+      - alert: HostHighLoad
+        expr: |
+          node_load5 /
+          count without (cpu, mode) (node_cpu_seconds_total{mode="idle"}) > {{ monitoring_load_per_cpu_warn }}
+        for: 10m
+        labels:
+          severity: warning
+          page: business_hours
+        annotations:
+          summary: "High CPU load average on {% raw %}{{ $labels.instance }}{% endraw %}"
+          description: "5m load per CPU exceeded {{ monitoring_load_per_cpu_warn }} for 10 minutes."
+
+      - alert: HostMemoryPressureCritical
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 < {{ monitoring_memory_avail_crit_pct }}
+        for: 3m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "Critical memory pressure on {% raw %}{{ $labels.instance }}{% endraw %}"
+          description: "Available memory is below {{ monitoring_memory_avail_crit_pct }}%; risk of QEMU OOM kill."
+
+      - alert: HostMemoryPressureWarning
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 < {{ monitoring_memory_avail_warn_pct }}
+        for: 10m
+        labels:
+          severity: warning
+          page: business_hours
+        annotations:
+          summary: "Memory pressure warning on {% raw %}{{ $labels.instance }}{% endraw %}"
+          description: "Available memory is below {{ monitoring_memory_avail_warn_pct }}%."
+
+  - name: kvm_host_libvirt
+    rules:
+      - alert: LibvirtExporterDown
+        expr: up{job="libvirt_exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "Libvirt exporter unreachable on {% raw %}{{ $labels.instance }}{% endraw %}"
+          description: "Cannot scrape libvirt metrics; libvirtd or exporter may be down."
+
+      - alert: LibvirtDomainNotRunning
+        expr: libvirt_domain_info_state != 1
+        for: 1m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "VM {% raw %}{{ $labels.domain }} not running on {{ $labels.instance }}{% endraw %}"
+          description: "A libvirt domain transitioned out of running state (state={{ '{{ $value }}' }})."
+
+  - name: kvm_host_network
+    rules:
+      - alert: HostNetworkPacketDropsCritical
+        expr: |
+          (
+            rate(node_network_receive_drop_total{device!="lo"}[2m]) +
+            rate(node_network_transmit_drop_total{device!="lo"}[2m])
+          ) > {{ monitoring_packet_drop_rate_crit }}
+        for: 3m
+        labels:
+          severity: critical
+          page: immediate
+        annotations:
+          summary: "High network packet drops on {% raw %}{{ $labels.instance }} ({{ $labels.device }}){% endraw %}"
+          description: "Packet drop rate exceeded {{ monitoring_packet_drop_rate_crit }} pkt/s for 3 minutes."
+
+      - alert: HostNetworkInterfaceErrors
+        expr: |
+          (
+            rate(node_network_receive_errs_total{device!="lo"}[5m]) +
+            rate(node_network_transmit_errs_total{device!="lo"}[5m])
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          page: business_hours
+        annotations:
+          summary: "Network interface errors on {% raw %}{{ $labels.instance }} ({{ $labels.device }}){% endraw %}"
+          description: "NIC RX/TX errors detected on {% raw %}{{ $labels.device }}{% endraw %}."

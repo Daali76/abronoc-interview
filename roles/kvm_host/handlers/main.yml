@@ -1,0 +1,29 @@
+---
+- name: Validate and restart ssh
+  ansible.builtin.shell: /usr/sbin/sshd -t && systemctl restart ssh
+  listen: Restart ssh
+
+- name: Reload sysctl
+  ansible.builtin.command:
+    cmd: /usr/sbin/sysctl --system
+  changed_when: false
+
+- name: Restart chrony
+  ansible.builtin.systemd:
+    name: chrony
+    state: restarted
+
+- name: Restart systemd-journald
+  ansible.builtin.systemd:
+    name: systemd-journald
+    state: restarted
+
+- name: Restart libvirtd
+  ansible.builtin.systemd:
+    name: libvirtd
+    state: restarted
+
+- name: Restart virtlogd
+  ansible.builtin.systemd:
+    name: virtlogd
+    state: restarted

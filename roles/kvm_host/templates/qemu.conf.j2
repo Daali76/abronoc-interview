@@ -1,0 +1,6 @@
+# Managed by Ansible - kvm_host role
+user = "libvirt-qemu"
+group = "kvm"
+security_driver = "apparmor"
+vnc_listen = "{{ kvm_qemu_vnc_listen }}"
+remember_owner = 1

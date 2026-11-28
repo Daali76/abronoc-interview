@@ -1,0 +1,46 @@
+---
+- name: Ensure libvirt images directory exists
+  ansible.builtin.file:
+    path: "{{ kvm_images_dir }}"
+    state: directory
+    owner: root
+    group: kvm
+    mode: "0775"
+
+- name: Deploy libvirtd configuration
+  ansible.builtin.template:
+    src: libvirtd.conf.j2
+    dest: /etc/libvirt/libvirtd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart libvirtd
+
+- name: Deploy QEMU driver configuration
+  ansible.builtin.template:
+    src: qemu.conf.j2
+    dest: /etc/libvirt/qemu.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart libvirtd
+
+- name: Keep libvirtd running without idle timeout
+  ansible.builtin.lineinfile:
+    path: /etc/default/libvirtd
+    regexp: '^#?LIBVIRTD_ARGS='
+    line: 'LIBVIRTD_ARGS=""'
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart libvirtd
+
+- name: Ensure virtlogd and libvirtd services are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - virtlogd
+    - libvirtd

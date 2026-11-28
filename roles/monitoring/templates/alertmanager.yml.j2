@@ -1,0 +1,21 @@
+# Managed by Ansible - monitoring role
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname", "instance"]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  receiver: "business-hours-ticket"
+  routes:
+    - matchers:
+        - page = "immediate"
+      receiver: "oncall-pager"
+      repeat_interval: 15m
+
+receivers:
+  - name: "oncall-pager"
+    # Configure PagerDuty / Opsgenie / Webhook receiver in production
+  - name: "business-hours-ticket"
+    # Configure Slack / Email / Jira ticket receiver in production

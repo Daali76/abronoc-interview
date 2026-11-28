@@ -1,0 +1,31 @@
+---
+- name: Ensure persistent journal directory exists
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    owner: root
+    group: systemd-journal
+    mode: "2755"
+
+- name: Ensure journald drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy persistent journald configuration
+  ansible.builtin.template:
+    src: 99-journald-kvm.conf.j2
+    dest: /etc/systemd/journald.conf.d/99-kvm-host.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-journald
+
+- name: Ensure systemd-journald is enabled and running
+  ansible.builtin.systemd:
+    name: systemd-journald
+    enabled: true
+    state: started

@@ -1,0 +1,9 @@
+# Managed by Ansible - kvm_host role
+[Journal]
+Storage=persistent
+Compress=yes
+SystemMaxUse={{ kvm_journald_system_max_use }}
+SystemKeepFree={{ kvm_journald_system_keep_free }}
+MaxRetentionSec={{ kvm_journald_max_retention_sec }}
+RateLimitIntervalSec={{ kvm_journald_rate_limit_interval }}
+RateLimitBurst={{ kvm_journald_rate_limit_burst }}
